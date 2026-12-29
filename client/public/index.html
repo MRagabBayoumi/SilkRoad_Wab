@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Silkroad Web — vSRO 1.188 (Jangan · Classic UI)</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <canvas id="renderCanvas"></canvas>
+
+    <!-- Floating 3D Nameplate -->
+    <div id="playerNameplate" class="nameplate">[GM] Admin</div>
+
+    <div id="hud">
+      <!-- Top-Left: Classic Character + Buffs + Pet -->
+      <div class="tl-wrap">
+        <div class="sro-frame char-box">
+          <div class="portrait-ring">
+            <div class="portrait-inner">GM</div>
+          </div>
+          <div class="char-info">
+            <div class="char-top-row">
+              <span class="gm-name">[GM] Admin</span>
+              <span class="char-lv">Lv 80</span>
+            </div>
+            <div class="sro-bar hp-bar">
+              <div class="fill" style="width: 100%"></div>
+              <span>8693 / 8693</span>
+            </div>
+            <div class="sro-bar mp-bar">
+              <div class="fill" style="width: 100%"></div>
+              <span>6061 / 6061</span>
+            </div>
+          </div>
+        </div>
+        <div class="buff-row">
+          <div class="buff-icon b1" title="Fire Force">F</div>
+          <div class="buff-icon b2" title="Grass Walk">G</div>
+          <div class="buff-icon b3" title="Iron Skin">I</div>
+          <div class="buff-icon b4" title="GM Blessing">B</div>
+        </div>
+        <div class="sro-frame pet-box">
+          <div class="pet-ring">P</div>
+          <div class="pet-meta">
+            <div>No name <span class="pet-lv">Lv 1</span></div>
+            <div class="pet-bar"><div class="fill" style="width: 85%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top-Right: Minimap + Coordinates + Telemetry -->
+      <div class="tr-wrap">
+        <div class="sro-frame minimap-header">
+          <span id="regionLabel">Jangan</span>
+          <span id="coordsLabel" class="coords">X:6440 Y:898</span>
+        </div>
+        <div class="minimap-circle">
+          <span class="dir n">N</span>
+          <span class="dir e">E</span>
+          <span class="dir s">S</span>
+          <span class="dir w">W</span>
+          <div id="minimapArrow" class="player-arrow"></div>
+          <div class="minimap-dot mob" title="Stone Ghost"></div>
+        </div>
+        <div class="telemetry-pill">
+          FPS <strong id="fpsVal">--</strong> · DC <strong id="dcVal">--</strong>
+        </div>
+      </div>
+
+      <!-- Right: Toggleable Classic Inventory Window -->
+      <div id="inventoryWin" class="sro-frame inv-window">
+        <div class="win-title">
+          <span>Inventory</span>
+          <button id="closeInvBtn" class="win-close" title="Close (I)">×</button>
+        </div>
+        <div class="inv-body">
+          <div class="inv-left">
+            <div class="inv-tabs">
+              <button class="inv-tab active">Page 1</button>
+              <button class="inv-tab">Page 2</button>
+            </div>
+            <div class="inv-grid" id="invGrid"></div>
+            <div class="gold-row">
+              <span class="gold-val">100,000,000</span>
+              <span class="gold-lbl">Gold</span>
+            </div>
+          </div>
+          <div class="inv-right">
+            <div class="equip-col">
+              <div class="eq-slot">H</div>
+              <div class="eq-slot">S</div>
+              <div class="eq-slot">C</div>
+              <div class="eq-slot">G</div>
+              <div class="eq-slot">L</div>
+              <div class="eq-slot">B</div>
+            </div>
+            <div class="paperdoll">
+              <div class="doll-sil">CH</div>
+            </div>
+            <div class="equip-col">
+              <div class="eq-slot">W</div>
+              <div class="eq-slot">Sh</div>
+              <div class="eq-slot">Er</div>
+              <div class="eq-slot">Nk</div>
+              <div class="eq-slot">R1</div>
+              <div class="eq-slot">R2</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-Left: Transparent Classic Chat Log -->
+      <div class="chat-wrap">
+        <div class="chat-line">Be successful as a Trader, Hunter, or a Thief in a great journey</div>
+        <div class="chat-line">on the vast open Silkroad.</div>
+        <div class="chat-line">Become a great adventurer as you gain wealth and glory on the Silkroad.</div>
+        <div class="chat-line sys">[System] Welcome to Nile SRO (vSRO 1.188 Web Client). Use WASD or Click to move!</div>
+      </div>
+
+      <!-- Loading Banner -->
+      <div id="loadingOverlay" class="sro-frame loading-box">
+        <div id="loadingStatus">Loading Jangan World...</div>
+      </div>
+
+      <!-- Bottom-Center: Exact Silkroad Skill Bar + EXP + Menu -->
+      <div class="bottom-wrap">
+        <div class="quick-strip">
+          <button id="toggleInvBtn" class="q-btn" title="Inventory (I)">Inv</button>
+          <button data-cam="follow" class="q-btn active" title="Follow Player">Cam</button>
+          <button data-cam="aerial" class="q-btn" title="Aerial View">Map</button>
+          <button data-cam="ghost" class="q-btn" title="Focus Stone Ghost">Mob</button>
+        </div>
+        <div class="sro-frame main-bar">
+          <div class="sp-exp">
+            <div class="sp-row"><span>Skill Point</span><strong>9781661</strong></div>
+            <div class="exp-row">
+              <span>Lv. 80</span>
+              <span class="exp-pct">EXP 70.11 %</span>
+            </div>
+            <div class="exp-track"><div class="exp-fill" style="width: 70.11%"></div></div>
+          </div>
+          <div class="slots-10">
+            <div class="s-slot active"><span>1</span></div>
+            <div class="s-slot"><span>2</span></div>
+            <div class="s-slot"><span>3</span></div>
+            <div class="s-slot"><span>4</span></div>
+            <div class="s-slot"><span>5</span></div>
+            <div class="s-slot"><span>6</span></div>
+            <div class="s-slot"><span>7</span></div>
+            <div class="s-slot"><span>8</span></div>
+            <div class="s-slot"><span>9</span></div>
+            <div class="s-slot"><span>0</span></div>
+          </div>
+          <div class="f-badge">F1</div>
+          <button id="menuBtn" class="menu-btn">MENU ▲</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

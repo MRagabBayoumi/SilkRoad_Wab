@@ -1,0 +1,100 @@
+{
+  "version": "vSRO 1.188",
+  "workspaceRoot": "E:\\SilkroadServer\\SilkroadServer",
+  "clientUrl": "http://127.0.0.1:5173/",
+  "converted": {
+    "objectGlbs": 176,
+    "objectInstances": 1429,
+    "terrainPngs": 6,
+    "animatedChars": 2,
+    "uiImages": 13,
+    "audioOggs": 1,
+    "itemsJson": 2501,
+    "skillsJson": 2000,
+    "charactersJson": 1200
+  },
+  "sourcePk2": {
+    "Data.pk2": 49467,
+    "Media.pk2": 19499,
+    "Map.pk2": 14354,
+    "Particles.pk2": 3292,
+    "Music.pk2": 45
+  },
+  "formatsSupported": [
+    {
+      "ext": ".pk2",
+      "magic": "JoyMax File Manager!",
+      "status": "DONE"
+    },
+    {
+      "ext": ".bsr",
+      "magic": "JMXVRES 0109",
+      "status": "DONE"
+    },
+    {
+      "ext": ".bms",
+      "magic": "JMXVBMS 0110 (52B lightmap + skin)",
+      "status": "DONE"
+    },
+    {
+      "ext": ".bmt",
+      "magic": "JMXVBMT 0102",
+      "status": "DONE"
+    },
+    {
+      "ext": ".bsk",
+      "magic": "JMXVBSK 0101 (skeleton)",
+      "status": "DONE"
+    },
+    {
+      "ext": ".ban",
+      "magic": "JMXVBAN 0102 (animations)",
+      "status": "DONE"
+    },
+    {
+      "ext": ".ddj",
+      "magic": "JMXVDDJ 1000 -> PNG",
+      "status": "DONE"
+    },
+    {
+      "ext": ".m",
+      "magic": "JMXVMAPM1000 (6B hdr, 7B/v)",
+      "status": "DONE"
+    },
+    {
+      "ext": ".o2",
+      "magic": "JMXVMAPO1001 (144 buckets)",
+      "status": "DONE"
+    },
+    {
+      "ext": "tile2d.ifo",
+      "magic": "JMXV2DTI1001",
+      "status": "DONE"
+    },
+    {
+      "ext": "object.ifo",
+      "magic": "JMXVOBJI1000",
+      "status": "DONE"
+    },
+    {
+      "ext": "textdata/*.txt",
+      "magic": "UTF-16 LE TSV -> JSON",
+      "status": "DONE"
+    },
+    {
+      "ext": ".nvm",
+      "magic": "JMXVNVM 1000 (collision)",
+      "status": "PLANNED"
+    },
+    {
+      "ext": ".efp",
+      "magic": "JMXVEFF 0011 (particles)",
+      "status": "PLANNED"
+    },
+    {
+      "ext": ".t",
+      "magic": "JMXVMAPT1001 (lightmap)",
+      "status": "PLANNED"
+    }
+  ]
+}

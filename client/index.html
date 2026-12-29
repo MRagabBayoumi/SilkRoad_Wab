@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Silkroad Web — vSRO 1.188 (Phase 2: Web Renderer)</title>
+  </head>
+  <body>
+    <canvas id="renderCanvas"></canvas>
+
+    <!-- Background Music (Music.pk2 / jangan_town.ogg) -->
+    <audio id="bgMusic" src="/assets/audio/jangan_theme.ogg" loop preload="auto"></audio>
+
+    <!-- Classic vSRO 1.188 Outer Login Screen (mirrors srweb.online over live 3D Jangan) -->
+    <div id="loginScreen">
+      <div class="outer-bar top">
+        <img src="/assets/ui/blackbar_up.png" alt="Silkroad Header" class="outer-bar-img" />
+        <div class="outer-bar-title">CONNECT · SILKROAD WEB (vSRO 1.188)</div>
+      </div>
+
+      <div class="login-card sro-panel">
+        <div class="login-header">
+          <div class="login-logo">SILKROAD</div>
+          <div class="login-sub">NILE SRO · BROWSER EDITION · JANGAN</div>
+        </div>
+        <div class="login-form">
+          <label class="login-row">
+            <span>ID</span>
+            <input id="loginId" type="text" value="Glaive_Master" autocomplete="off" />
+          </label>
+          <label class="login-row">
+            <span>Password</span>
+            <input id="loginPw" type="password" value="••••••••" autocomplete="off" />
+          </label>
+          <div class="login-row">
+            <span>Server</span>
+            <div class="server-picker">
+              <div id="selectedServer" class="server-display">Nile SRO · Online</div>
+              <button id="openServerListBtn" type="button" class="sro-btn">LIST</button>
+            </div>
+          </div>
+          <div class="login-actions">
+            <button id="connectBtn" type="button" class="sro-btn primary">Connect</button>
+            <button id="loginMuteBtn" type="button" class="sro-btn">🔊 Music</button>
+          </div>
+        </div>
+        <div id="loginProgressWrap" class="login-progress-wrap">
+          <div class="login-progress-bar"><div id="loginProgressFill" class="login-progress-fill"></div></div>
+          <div id="loginStatusText">Preparing live 3D Jangan world...</div>
+        </div>
+      </div>
+
+      <!-- Server List Modal -->
+      <div id="serverListModal" class="sro-panel server-modal hidden">
+        <div class="panel-title">SERVER LIST · vSRO 1.188</div>
+        <div class="server-row active" data-server="Nile SRO · Online">
+          <span>Nile SRO (Cap 80 · Jangan)</span>
+          <span class="srv-status on">Online · Local</span>
+        </div>
+        <div class="server-row disabled">
+          <span>SRWeb Alexandria (Cap 100)</span>
+          <span class="srv-status off">Offline</span>
+        </div>
+        <div class="server-modal-actions">
+          <button id="closeServerListBtn" type="button" class="sro-btn primary">Select</button>
+        </div>
+      </div>
+
+      <div class="outer-bar bottom">
+        <img src="/assets/ui/blackbar_down.png" alt="Silkroad Footer" class="outer-bar-img" />
+        <div class="outer-footer-text">Silkroad Web · vSRO 1.188 Localhost Architecture · Babylon.js</div>
+      </div>
+    </div>
+
+    <!-- Classic Silkroad Bronze/Gold In-Game HUD Overlay -->
+    <div id="hud" class="hidden">
+      <!-- Top-Left: Character Status -->
+      <div class="sro-panel hud-top-left">
+        <div class="char-header">
+          <div class="char-emblem">CH</div>
+          <div class="char-meta">
+            <div class="char-name">Glaive_Master <span class="lv">Lv. 80</span></div>
+            <div class="char-sub">Nile SRO · vSRO 1.188 · Jangan</div>
+          </div>
+        </div>
+        <div class="bars">
+          <div class="bar-row">
+            <span class="bar-lbl">HP</span>
+            <div class="bar-track"><div class="bar-fill hp" style="width: 92%"></div></div>
+            <span class="bar-val">11,420 / 12,400</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-lbl">MP</span>
+            <div class="bar-track"><div class="bar-fill mp" style="width: 78%"></div></div>
+            <span class="bar-val">6,240 / 8,000</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-lbl">XP</span>
+            <div class="bar-track"><div class="bar-fill xp" style="width: 44%"></div></div>
+            <span class="bar-val">44.2%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top-Center: Classic Silkroad Target Frame -->
+      <div id="targetFrame" class="sro-panel hud-top-center hidden">
+        <div class="target-header">
+          <span id="targetName" class="target-name">Stone Ghost</span>
+          <span id="targetLv" class="target-lv">Lv. 14</span>
+          <button id="targetCloseBtn" type="button" class="target-close">×</button>
+        </div>
+        <div class="bar-track target-hp-track"><div id="targetHpFill" class="bar-fill hp" style="width: 100%"></div></div>
+        <div id="targetHpText" class="target-hp-text">6,500 / 6,500</div>
+      </div>
+
+      <!-- Floating Damage Numbers Layer -->
+      <div id="floatingDamageLayer"></div>
+
+      <!-- Top-Right: Telemetry & Camera Focus -->
+      <div class="sro-panel hud-top-right">
+        <div class="panel-title">JANGAN REGION · <span id="rendererTag">WebGL2</span></div>
+        <div class="telemetry">
+          <div>FPS: <strong id="fpsVal">--</strong></div>
+          <div>Draw Calls: <strong id="dcVal">--</strong></div>
+          <div>Meshes: <strong id="meshVal">--</strong></div>
+        </div>
+        <div class="focus-buttons">
+          <button data-focus="terrain" class="sro-btn active">Jangan Map</button>
+          <button data-focus="warrior" class="sro-btn">Warrior</button>
+          <button data-focus="stoneghost" class="sro-btn">Stone Ghost</button>
+        </div>
+        <div class="hud-extra-actions">
+          <button id="hudMuteBtn" type="button" class="sro-btn">🔊 Music</button>
+          <button id="logoutBtn" type="button" class="sro-btn">Login Screen</button>
+        </div>
+      </div>
+
+      <!-- Bottom: Classic Skill Bar with Real Media.pk2 Spear/Cold/Fire Icons -->
+      <div class="sro-panel hud-bottom">
+        <div class="skill-bar">
+          <div class="slot" data-skill="1"><img src="/assets/ui/skill_1.png" alt="Skill 1" /><span>1</span></div>
+          <div class="slot" data-skill="2"><img src="/assets/ui/skill_2.png" alt="Skill 2" /><span>2</span></div>
+          <div class="slot" data-skill="3"><img src="/assets/ui/skill_3.png" alt="Skill 3" /><span>3</span></div>
+          <div class="slot" data-skill="4"><img src="/assets/ui/skill_4.png" alt="Skill 4" /><span>4</span></div>
+          <div class="slot" data-skill="5"><img src="/assets/ui/skill_5.png" alt="Skill 5" /><span>5</span></div>
+          <div class="slot" data-skill="6"><img src="/assets/ui/skill_6.png" alt="Skill 6" /><span>6</span></div>
+          <div class="slot" data-skill="7"><img src="/assets/ui/skill_7.png" alt="Skill 7" /><span>7</span></div>
+          <div class="slot" data-skill="8"><img src="/assets/ui/skill_8.png" alt="Skill 8" /><span>8</span></div>
+          <div class="slot" data-skill="9"><img src="/assets/ui/skill_9.png" alt="Skill 9" /><span>9</span></div>
+          <div class="slot" data-skill="0"><img src="/assets/ui/skill_10.png" alt="Skill 0" /><span>0</span></div>
+        </div>
+        <div class="controls-hint">
+          WASD / Click Ground: Move · Space / 1: Attack · Drag: Orbit · Scroll: Zoom
+        </div>
+      </div>
+    </div>
+
+    <!-- Keep hidden fallback anchors for compatibility -->
+    <div id="loadingOverlay" class="hidden"><span id="loadingStatus"></span></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
