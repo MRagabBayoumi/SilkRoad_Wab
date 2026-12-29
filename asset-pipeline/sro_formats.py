@@ -85,12 +85,18 @@ def parse_bsr(data: bytes) -> SroResource:
     off = ptr_mesh
     mesh_count = struct.unpack_from("<I", data, off)[0]
     off += 4
-    for _ in range(mesh_count):
+    for idx in range(mesh_count):
         slen = struct.unpack_from("<I", data, off)[0]
         off += 4
         p = data[off : off + slen].decode("cp949", errors="replace").replace("\\", "/")
         off += slen
         mesh_paths.append(p)
+        # Some JMXVRES 0109 building BSRs (e.g. cj_pub01, cj_pub03) store a 4-byte per-mesh flag (0 or 1)
+        if idx < mesh_count - 1 and off + 8 <= len(data):
+            peek_flag, peek_next_len = struct.unpack_from("<II", data, off)
+            if peek_flag in (0, 1) and 4 <= peek_next_len < 256 and off + 8 + 4 <= len(data):
+                if data[off + 8 : off + 12].lower() in (b"prim", b"res\\"):
+                    off += 4
 
     return SroResource(material_paths=mat_paths, mesh_paths=mesh_paths)
 
@@ -158,14 +164,18 @@ def parse_bms(data: bytes) -> SroMesh:
             for k in range(sample_n):
                 b_off = v_off + k * s
                 if b_off + 32 > next_ptr:
-                    return (9999, abs(s - aligned))
-                px, py, pz, nx, ny, nz = struct.unpack_from("<6f", data, b_off)
+                    return (9999, 9999)
+                px, py, pz, nx, ny, nz, u, v = struct.unpack_from("<8f", data, b_off)
+                nlen2 = nx * nx + ny * ny + nz * nz
                 if not (
                     abs(px) < 50000 and abs(py) < 50000 and abs(pz) < 50000
-                    and abs(nx) <= 2.5 and abs(ny) <= 2.5 and abs(nz) <= 2.5
+                    and 0.7 <= nlen2 <= 1.35
+                    and abs(u) < 500 and abs(v) < 500
                 ):
                     bad += 1
-            return (bad, abs(s - aligned))
+            # Prefer standard Joymax strides 52 (lightmapped) and 44 (non-lightmapped) on ties
+            pref = {52: 0, 44: 1, 48: 2, 36: 3, 40: 4, 56: 5, 32: 6}.get(s, 10)
+            return (bad, pref)
 
         stride = min(candidates, key=_score_stride)
 

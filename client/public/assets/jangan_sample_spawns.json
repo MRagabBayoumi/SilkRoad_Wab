@@ -1,0 +1,221 @@
+{
+  "phase": "1G",
+  "entities": [
+    {
+      "key": "npc_ch_warehouse_m",
+      "objId": 2013,
+      "codename": "NPC_CH_WAREHOUSE_M",
+      "displayName": "Jangan Warehouse Keeper",
+      "kind": "NPC",
+      "level": 1,
+      "maxHp": 100,
+      "glbUrl": "/assets/entities/npc_ch_warehouse_m.glb",
+      "bsr": "res/npc/npc/chinasystem_warehousekeeper.bsr",
+      "bsk": "prim/skel/npc/china/chinasystem_warehousekeeper.bsk",
+      "animations": [
+        "stand",
+        "idle_alt"
+      ],
+      "sourceRegion": {
+        "wRegionID": 25000,
+        "X": 168,
+        "Z": 97,
+        "areaName": "Town_Jangan"
+      },
+      "localPos": {
+        "x": 980.8,
+        "y": -32.43,
+        "z": 989.13
+      },
+      "worldPos": {
+        "x": 980.8,
+        "y": -32.43,
+        "z": 989.13
+      },
+      "yawRad": 1.5881,
+      "hiveId": 2,
+      "maxTotalCount": 1,
+      "validation": {
+        "file": "npc_ch_warehouse_m.glb",
+        "sizeBytes": 811008,
+        "meshes": 6,
+        "materials": 5,
+        "images": 4,
+        "skins": 1,
+        "bones": 36,
+        "animations": [
+          "stand",
+          "idle_alt"
+        ]
+      }
+    },
+    {
+      "key": "mob_ch_mangnyang",
+      "objId": 1933,
+      "codename": "MOB_CH_MANGNYANG",
+      "displayName": "Mangyang",
+      "kind": "MONSTER",
+      "level": 1,
+      "maxHp": 54,
+      "glbUrl": "/assets/entities/mob_ch_mangnyang.glb",
+      "bsr": "res/mob/china/mangnyang.bsr",
+      "bsk": "prim/skel/mob/china/mangnyang.bsk",
+      "animations": [
+        "stand",
+        "walk",
+        "run",
+        "attack",
+        "hit",
+        "die"
+      ],
+      "sourceRegion": {
+        "wRegionID": 24744,
+        "X": 168,
+        "Z": 96,
+        "areaName": "?? ??"
+      },
+      "localPos": {
+        "x": 1842.3,
+        "y": -29.38,
+        "z": 600.94
+      },
+      "worldPos": {
+        "x": 1842.3,
+        "y": -29.38,
+        "z": -1319.06
+      },
+      "yawRad": 0.0,
+      "hiveId": 81,
+      "maxTotalCount": 15,
+      "validation": {
+        "file": "mob_ch_mangnyang.glb",
+        "sizeBytes": 541428,
+        "meshes": 2,
+        "materials": 2,
+        "images": 1,
+        "skins": 1,
+        "bones": 26,
+        "animations": [
+          "stand",
+          "walk",
+          "run",
+          "attack",
+          "hit",
+          "die"
+        ]
+      }
+    },
+    {
+      "key": "mob_ch_bigeyeghost",
+      "objId": 1935,
+      "codename": "MOB_CH_BIGEYEGHOST",
+      "displayName": "Big-Eyed Ghost",
+      "kind": "MONSTER",
+      "level": 3,
+      "maxHp": 85,
+      "glbUrl": "/assets/entities/mob_ch_bigeyeghost.glb",
+      "bsr": "res/mob/china/bigeyeghost.bsr",
+      "bsk": "prim/skel/mob/china/bigeye_ghost.bsk",
+      "animations": [
+        "stand",
+        "walk",
+        "run",
+        "attack",
+        "hit",
+        "die"
+      ],
+      "sourceRegion": {
+        "wRegionID": 25258,
+        "X": 170,
+        "Z": 98,
+        "areaName": "?? ??"
+      },
+      "localPos": {
+        "x": 555.63,
+        "y": 24.62,
+        "z": 972.84
+      },
+      "worldPos": {
+        "x": 4395.63,
+        "y": 24.62,
+        "z": 2892.84
+      },
+      "yawRad": 0.0,
+      "hiveId": 85,
+      "maxTotalCount": 10,
+      "validation": {
+        "file": "mob_ch_bigeyeghost.glb",
+        "sizeBytes": 500460,
+        "meshes": 2,
+        "materials": 2,
+        "images": 1,
+        "skins": 1,
+        "bones": 38,
+        "animations": [
+          "stand",
+          "walk",
+          "run",
+          "attack",
+          "hit",
+          "die"
+        ]
+      }
+    },
+    {
+      "key": "mob_ch_gyo",
+      "objId": 1937,
+      "codename": "MOB_CH_GYO",
+      "displayName": "Small-Eyed Ghost (Gyo)",
+      "kind": "MONSTER",
+      "level": 5,
+      "maxHp": 119,
+      "glbUrl": "/assets/entities/mob_ch_gyo.glb",
+      "bsr": "res/mob/china/gyo.bsr",
+      "bsk": "prim/skel/mob/china/gyo.bsk",
+      "animations": [
+        "stand",
+        "walk",
+        "run",
+        "attack",
+        "hit",
+        "die"
+      ],
+      "sourceRegion": {
+        "wRegionID": 25512,
+        "X": 168,
+        "Z": 99,
+        "areaName": "???"
+      },
+      "localPos": {
+        "x": 1831.15,
+        "y": 21.84,
+        "z": 1183.32
+      },
+      "worldPos": {
+        "x": 1831.15,
+        "y": 21.84,
+        "z": 5023.32
+      },
+      "yawRad": 0.0,
+      "hiveId": 88,
+      "maxTotalCount": 10,
+      "validation": {
+        "file": "mob_ch_gyo.glb",
+        "sizeBytes": 528900,
+        "meshes": 2,
+        "materials": 2,
+        "images": 1,
+        "skins": 1,
+        "bones": 37,
+        "animations": [
+          "stand",
+          "walk",
+          "run",
+          "attack",
+          "hit",
+          "die"
+        ]
+      }
+    }
+  ]
+}

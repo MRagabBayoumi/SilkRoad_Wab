@@ -13,6 +13,7 @@ import http from "node:http";
 import net from "node:net";
 import crypto from "node:crypto";
 import { OPCODES, decodePackets, encodePacket } from "./sro-packet.mjs";
+import { SroSecuritySession } from "./sro-security.mjs";
 
 const PORT = Number(process.env.GATEWAY_PORT || 8090);
 const SRO_HOST = process.env.SRO_HOST || "127.0.0.1";
@@ -129,6 +130,7 @@ server.on("upgrade", (req, socket) => {
   let tcp = null;
   let tcpBuf = Buffer.alloc(0);
   let wsBuf = Buffer.alloc(0);
+  let sec = new SroSecuritySession();
 
   const sendJson = (obj) => {
     if (!socket.destroyed) socket.write(encodeWsText(JSON.stringify(obj)));
@@ -144,7 +146,7 @@ server.on("upgrade", (req, socket) => {
     });
   });
 
-  socket.on("data", (chunk) => {
+  socket.on("data", async (chunk) => {
     wsBuf = Buffer.concat([wsBuf, chunk]);
     let frame;
     while ((frame = decodeWsFrame(wsBuf)) !== null) {
@@ -164,6 +166,39 @@ server.on("upgrade", (req, socket) => {
 
       if (msg.type === "ping") {
         sendJson({ type: "pong", ts: Date.now() });
+      } else if (msg.type === "login") {
+        const gwOnline = await probeTcp(SRO_HOST, SRO_GATEWAY_PORT);
+        if (!gwOnline) {
+          sendJson({
+            type: "login_ok",
+            mode: "SIMULATION",
+            username: msg.username || "Glaive_Master",
+            server: msg.server || "Nile SRO",
+            character: { name: msg.username || "Glaive_Master", level: 80, region: "Jangan" },
+          });
+        } else {
+          if (tcp) tcp.destroy();
+          sec = new SroSecuritySession();
+          tcp = net.connect(SRO_GATEWAY_PORT, SRO_HOST);
+          tcp.on("connect", () => sendJson({ type: "tcp_connected", port: SRO_GATEWAY_PORT, mode: "LIVE_VSRO" }));
+          tcp.on("data", (d) => {
+            tcpBuf = Buffer.concat([tcpBuf, d]);
+            const { packets, remaining } = decodePackets(tcpBuf);
+            tcpBuf = remaining;
+            for (const p of packets) {
+              if (p.opcode === OPCODES.HANDSHAKE) {
+                const hs = sec.handleHandshake(p.payload);
+                if (hs && hs.payload.length > 0) tcp.write(encodePacket(OPCODES.HANDSHAKE, hs.payload));
+                sendJson({ type: "handshake", stage: hs?.stage || "done" });
+              } else {
+                sendJson({ type: "sro_packet", opcode: `0x${p.opcode.toString(16)}`, size: p.payload.length });
+              }
+            }
+          });
+          tcp.on("error", (err) => {
+            sendJson({ type: "tcp_error", message: err.message, mode: "SIMULATION" });
+          });
+        }
       } else if (msg.type === "connect_vsro") {
         const port = msg.target === "agent" ? SRO_AGENT_PORT : SRO_GATEWAY_PORT;
         if (tcp) tcp.destroy();

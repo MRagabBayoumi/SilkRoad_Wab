@@ -185,10 +185,18 @@ def parse_ban(data: bytes) -> SroAnimation:
         off += 4
         rots: List[Quat] = []
         poss: List[Vec3] = []
+        prev_q: Quat | None = None
         for _ in range(bkf):
             rx, ry, rz, rw, px, py, pz = struct.unpack_from("<7f", data, off)
             off += 28
-            rots.append(quat_normalize((rx, ry, rz, rw)))
+            q = quat_normalize((rx, ry, rz, rw))
+            # Enforce shortest-path hemisphere continuity for glTF LINEAR slerp
+            if prev_q is not None:
+                dot = prev_q[0]*q[0] + prev_q[1]*q[1] + prev_q[2]*q[2] + prev_q[3]*q[3]
+                if dot < 0.0:
+                    q = (-q[0], -q[1], -q[2], -q[3])
+            prev_q = q
+            rots.append(q)
             poss.append((px, py, pz))
         tracks.append(SroBoneTrack(bone_name=bname, rotations=rots, positions=poss))
 
@@ -226,23 +234,45 @@ def parse_bms_skin(bms_data: bytes) -> SroSkinData:
         off += blen
 
     remaining = ptr_face - off
+    if bone_count == 0 and remaining == 0:
+        # Unskinned rigid prop sub-mesh inside a rigged character/NPC BSR -> bind rigidly to root joint 0
+        return SroSkinData(
+            bone_names=[],
+            joints=[(0, 0, 0, 0)] * v_count,
+            weights=[(1.0, 0.0, 0.0, 0.0)] * v_count,
+        )
     stride = remaining // max(v_count, 1)
-    # Standard vSRO BMS stores 2 influences per vertex: (u8 idx0, u16 w0, u8 idx1, u16 w1) = 6 bytes
     joints: List[Tuple[int, int, int, int]] = []
     weights: List[Tuple[float, float, float, float]] = []
     if stride == 6:
         for i in range(v_count):
             base = off + i * 6
             i0, w0, i1, w1 = struct.unpack_from("<BHBH", bms_data, base)
+            if i0 >= bone_count:
+                raise ValueError(f"Vertex {i} primary joint index out of range ({i0} >= {bone_count})")
+            if i1 == 0xFF and w1 == 0:
+                joints.append((i0, 0, 0, 0))
+                weights.append((1.0, 0.0, 0.0, 0.0))
+                continue
+            if i1 >= bone_count:
+                raise ValueError(f"Vertex {i} secondary joint index out of range ({i1} >= {bone_count})")
             s = float(w0 + w1)
             if s <= 0.0:
-                joints.append((0, 0, 0, 0))
+                joints.append((i0, 0, 0, 0))
                 weights.append((1.0, 0.0, 0.0, 0.0))
             else:
                 fw0 = w0 / s
-                fw1 = w1 / s
+                fw1 = 1.0 - fw0
                 joints.append((i0, i1, 0, 0))
                 weights.append((fw0, fw1, 0.0, 0.0))
+    elif stride == 3:
+        for i in range(v_count):
+            base = off + i * 3
+            i0, _w0 = struct.unpack_from("<BH", bms_data, base)
+            if i0 >= bone_count:
+                raise ValueError(f"Vertex {i} joint index out of range ({i0} >= {bone_count})")
+            joints.append((i0, 0, 0, 0))
+            weights.append((1.0, 0.0, 0.0, 0.0))
     else:
         raise ValueError(f"Unsupported BMS skin vertex stride: {stride} (rem={remaining}, v={v_count})")
 

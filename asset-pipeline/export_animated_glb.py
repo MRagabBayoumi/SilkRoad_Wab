@@ -29,14 +29,29 @@ from sro_anim import (
 from sro_formats import SroMesh, ddj_to_png_bytes, parse_bms, parse_bmt, parse_bsr
 
 PIPELINE_DIR = os.path.dirname(os.path.abspath(__file__))
-WORKSPACE_ROOT = os.path.abspath(os.path.join(PIPELINE_DIR, "..", ".."))
+_CANDIDATE_ROOTS = [
+    os.path.abspath(os.path.join(PIPELINE_DIR, "..", "..")),
+    os.path.abspath(os.path.join(PIPELINE_DIR, "..", "..", "..")),
+]
+WORKSPACE_ROOT = next(
+    (r for r in _CANDIDATE_ROOTS if os.path.exists(os.path.join(r, "03_Client", "VSRO_Client", "Data.pk2"))),
+    _CANDIDATE_ROOTS[0],
+)
 DATA_PK2_PATH = os.path.join(WORKSPACE_ROOT, "03_Client", "VSRO_Client", "Data.pk2")
-ASSETS_DIR = os.path.join(WORKSPACE_ROOT, "web", "client", "public", "assets")
+ASSETS_DIR = os.path.abspath(os.path.join(PIPELINE_DIR, "..", "client", "public", "assets"))
 
 
 def _pad4(data: bytes, pad_byte: bytes = b"\x00") -> bytes:
     rem = len(data) % 4
     return data if rem == 0 else data + pad_byte * (4 - rem)
+
+
+def _lh_to_rh_pos(v: Tuple[float, float, float]) -> Tuple[float, float, float]:
+    return (-v[0], v[1], v[2])
+
+
+def _lh_to_rh_quat(q: Tuple[float, float, float, float]) -> Tuple[float, float, float, float]:
+    return (q[0], -q[1], -q[2], q[3])
 
 
 def export_skinned_glb(
@@ -110,16 +125,18 @@ def export_skinned_glb(
     world_mats: List[Optional[Mat4]] = [None] * len(skeleton.bones)
 
     for i, bone in enumerate(skeleton.bones):
+        rh_pos = _lh_to_rh_pos(bone.pos_to_parent)
+        rh_rot = _lh_to_rh_quat(bone.rot_to_parent)
         node: dict = {
             "name": bone.name,
-            "translation": [float(bone.pos_to_parent[0]), float(bone.pos_to_parent[1]), float(bone.pos_to_parent[2])],
-            "rotation": [float(bone.rot_to_parent[0]), float(bone.rot_to_parent[1]), float(bone.rot_to_parent[2]), float(bone.rot_to_parent[3])],
+            "translation": [float(rh_pos[0]), float(rh_pos[1]), float(rh_pos[2])],
+            "rotation": [float(rh_rot[0]), float(rh_rot[1]), float(rh_rot[2]), float(rh_rot[3])],
         }
         child_ids = [skeleton.bone_index[c] for c in bone.children if c in skeleton.bone_index]
         if child_ids:
             node["children"] = child_ids
         nodes.append(node)
-        local_mats.append(mat4_from_trs(bone.pos_to_parent, bone.rot_to_parent))
+        local_mats.append(mat4_from_trs(rh_pos, rh_rot))
         if not bone.parent or bone.parent not in skeleton.bone_index:
             root_bone_indices.append(i)
 
@@ -179,13 +196,15 @@ def export_skinned_glb(
         min_v = [float("inf"), float("inf"), float("inf")]
         max_v = [float("-inf"), float("-inf"), float("-inf")]
         for x, y, z in m.positions:
-            pos_bytes.extend(struct.pack("<3f", x, y, z))
-            min_v[0] = min(min_v[0], x); min_v[1] = min(min_v[1], y); min_v[2] = min(min_v[2], z)
-            max_v[0] = max(max_v[0], x); max_v[1] = max(max_v[1], y); max_v[2] = max(max_v[2], z)
+            rx, ry, rz = _lh_to_rh_pos((x, y, z))
+            pos_bytes.extend(struct.pack("<3f", rx, ry, rz))
+            min_v[0] = min(min_v[0], rx); min_v[1] = min(min_v[1], ry); min_v[2] = min(min_v[2], rz)
+            max_v[0] = max(max_v[0], rx); max_v[1] = max(max_v[1], ry); max_v[2] = max(max_v[2], rz)
 
         norm_bytes = bytearray()
         for nx, ny, nz in m.normals:
-            norm_bytes.extend(struct.pack("<3f", nx, ny, nz))
+            rnx, rny, rnz = _lh_to_rh_pos((nx, ny, nz))
+            norm_bytes.extend(struct.pack("<3f", rnx, rny, rnz))
 
         uv_bytes = bytearray()
         for u, v in m.uvs:
@@ -205,8 +224,11 @@ def export_skinned_glb(
         idx_fmt = "<I" if use_u32 else "<H"
         idx_comp = 5125 if use_u32 else 5123
         idx_bytes = bytearray()
-        for idx in m.indices:
-            idx_bytes.extend(struct.pack(idx_fmt, idx))
+        for k in range(0, len(m.indices), 3):
+            i0, i1, i2 = m.indices[k], m.indices[k + 1], m.indices[k + 2]
+            idx_bytes.extend(struct.pack(idx_fmt, i0))
+            idx_bytes.extend(struct.pack(idx_fmt, i2))
+            idx_bytes.extend(struct.pack(idx_fmt, i1))
 
         bv_pos = add_view(bytes(pos_bytes), 34962)
         bv_norm = add_view(bytes(norm_bytes), 34962)
@@ -280,7 +302,7 @@ def export_skinned_glb(
             if len(track.rotations) != len(anim.times_sec):
                 continue
 
-            rot_flat = [c for q in track.rotations for c in q]
+            rot_flat = [c for q in track.rotations for c in _lh_to_rh_quat(q)]
             bv_r = add_view(struct.pack(f"<{len(rot_flat)}f", *rot_flat))
             acc_r = len(accessors)
             accessors.append({"bufferView": bv_r, "componentType": 5126, "count": len(track.rotations), "type": "VEC4"})
@@ -288,7 +310,7 @@ def export_skinned_glb(
             samplers.append({"input": acc_t, "output": acc_r, "interpolation": "LINEAR"})
             channels.append({"sampler": s_r, "target": {"node": node_idx, "path": "rotation"}})
 
-            pos_flat = [c for p in track.positions for c in p]
+            pos_flat = [c for p in track.positions for c in _lh_to_rh_pos(p)]
             bv_p = add_view(struct.pack(f"<{len(pos_flat)}f", *pos_flat))
             acc_p = len(accessors)
             accessors.append({"bufferView": bv_p, "componentType": 5126, "count": len(track.positions), "type": "VEC3"})
@@ -448,10 +470,12 @@ def main() -> None:
                 "walk": "prim/ani/mob/china/stoneghost/stoneghost_walk.ban",
                 "run": "prim/ani/mob/china/stoneghost/stoneghost_run.ban",
                 "attack": "prim/ani/mob/china/stoneghost/stoneghost_attack01.ban",
+                "hit": "prim/ani/mob/china/stoneghost/stoneghost_damage01.ban",
+                "die": "prim/ani/mob/china/stoneghost/stoneghost_die.ban",
             },
-            os.path.join(ASSETS_DIR, "stoneghost.glb"),
+            os.path.join(ASSETS_DIR, "stoneghost.glb.tmp"),
         )
-        print("Exporting animated Chinaman Warrior with FULL Degree 8 Heavy Armor...")
+        print("Exporting animated Chinaman Warrior with authentic Chinese skeleton (chinaman_skel.bsk) + Degree 8 Heavy Armor...")
         build_multi_bsr_char(
             pk2,
             [
@@ -463,14 +487,16 @@ def main() -> None:
                 "res/item/china/man_item/heavy_08_la.bsr",
                 "res/item/china/man_item/heavy_08_fa.bsr",
             ],
-            "prim/skel/char/europe/europeman_skel.bsk",
+            "prim/skel/char/china/chinaman_skel.bsk",
             {
                 "stand": "prim/ani/char/china/man/spear_stand.ban",
                 "walk": "prim/ani/char/china/man/spear_walk_fighter.ban",
                 "run": "prim/ani/char/china/man/spear_run_fighter.ban",
                 "attack": "prim/ani/char/china/man/skill_ch_spear_pierce_a.ban",
+                "hit": "prim/ani/char/china/man/chinaman_a_benormalhit.ban",
+                "die": "prim/ani/char/china/man/chinaman_a_diehardhit.ban",
             },
-            os.path.join(ASSETS_DIR, "chinaman_warrior.glb"),
+            os.path.join(ASSETS_DIR, "chinaman_warrior.glb.tmp"),
             keep_mesh_filter=lambda mp: any(k in mp.lower() for k in ("face", "head", "hair")),
         )
 

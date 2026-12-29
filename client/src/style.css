@@ -567,3 +567,184 @@ body,
   inset: 0;
   background: rgba(0, 0, 0, 0.65);
 }
+
+/* --- Phase 1D: Classic Silkroad Mini-map & Menu Windows --- */
+.hud-minimap {
+  position: absolute;
+  top: 175px;
+  right: 12px;
+  width: 186px;
+  padding: 7px 8px;
+}
+
+.minimap-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  color: #e4c17a;
+  margin-bottom: 5px;
+}
+
+#minimapCanvas {
+  width: 168px;
+  height: 126px;
+  display: block;
+  border: 1px solid #6e5428;
+  border-radius: 3px;
+  background: radial-gradient(circle at 50% 50%, #2a241b, #14110d);
+}
+
+.minimap-coords {
+  margin-top: 4px;
+  font-size: 10px;
+  color: #c2aa7e;
+  text-align: center;
+}
+
+.hud-menu-bar {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: flex;
+  gap: 5px;
+  padding: 6px 8px;
+}
+
+.hud-menu-btn {
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
+.hud-menu-btn.active {
+  border-color: #ffd983;
+  color: #ffe7a8;
+  background: linear-gradient(180deg, #5d4521, #2e2110);
+}
+
+.sro-window {
+  position: absolute;
+  width: 270px;
+  padding: 10px 12px;
+  z-index: 20;
+}
+
+#charWindow { top: 155px; left: 12px; }
+#invWindow { top: 155px; left: 294px; }
+#skillWindow { bottom: 92px; left: 12px; width: 290px; }
+#questWindow { bottom: 92px; right: 12px; width: 275px; }
+
+.win-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(156, 122, 60, 0.45);
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffd983;
+}
+
+.win-close {
+  background: transparent;
+  border: 1px solid rgba(156, 122, 60, 0.5);
+  border-radius: 3px;
+  color: #d9bf8e;
+  width: 20px;
+  height: 20px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  font-size: 11px;
+}
+
+.stat-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 6px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(156, 122, 60, 0.25);
+  border-radius: 3px;
+}
+
+.stat-item span { color: #b79f74; }
+.stat-item strong { color: #ffe7a8; }
+
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+
+.inv-cell {
+  aspect-ratio: 1;
+  background: rgba(12, 10, 8, 0.85);
+  border: 1px solid #6b5329;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  color: #f4d38a;
+  cursor: pointer;
+  position: relative;
+}
+
+.inv-cell.filled:hover {
+  border-color: #ffd983;
+}
+
+.inv-cell .qty {
+  position: absolute;
+  bottom: 1px;
+  right: 3px;
+  font-size: 9px;
+  color: #fff2cc;
+}
+
+.inv-gold {
+  margin-top: 8px;
+  font-size: 11px;
+  color: #ffd983;
+  text-align: right;
+}
+
+.skill-list, .quest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.skill-entry, .quest-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(156, 122, 60, 0.28);
+  border-radius: 3px;
+}
+
+.skill-entry img {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #8a6a33;
+  border-radius: 2px;
+}
+
+.skill-entry-meta strong, .quest-entry strong {
+  display: block;
+  color: #ffe3a3;
+  font-size: 11px;
+}
+
+.skill-entry-meta span, .quest-entry span {
+  color: #b79f74;
+  font-size: 10px;
+}

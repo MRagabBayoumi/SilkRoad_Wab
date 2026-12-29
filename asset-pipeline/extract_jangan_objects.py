@@ -21,9 +21,16 @@ from pk2_reader import Pk2Archive
 from sro_formats import SroMesh, ddj_to_png_bytes, parse_bms, parse_bmt, parse_bsr
 
 PIPELINE_DIR = os.path.dirname(os.path.abspath(__file__))
-WORKSPACE_ROOT = os.path.abspath(os.path.join(PIPELINE_DIR, "..", ".."))
+_CANDIDATE_ROOTS = [
+    os.path.abspath(os.path.join(PIPELINE_DIR, "..", "..")),
+    os.path.abspath(os.path.join(PIPELINE_DIR, "..", "..", "..")),
+]
+WORKSPACE_ROOT = next(
+    (r for r in _CANDIDATE_ROOTS if os.path.exists(os.path.join(r, "03_Client", "VSRO_Client", "Data.pk2"))),
+    _CANDIDATE_ROOTS[0],
+)
 CLIENT_DIR = os.path.join(WORKSPACE_ROOT, "03_Client", "VSRO_Client")
-PUBLIC_ASSETS_DIR = os.path.join(WORKSPACE_ROOT, "web", "client", "public", "assets")
+PUBLIC_ASSETS_DIR = os.path.abspath(os.path.join(PIPELINE_DIR, "..", "client", "public", "assets"))
 OBJECTS_OUT_DIR = os.path.join(PUBLIC_ASSETS_DIR, "objects")
 
 ORIGIN_X = 168

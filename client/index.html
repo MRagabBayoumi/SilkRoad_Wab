@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Silkroad Web — vSRO 1.188 (Phase 2: Web Renderer)</title>
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #0d0b09; overflow: hidden; }
+      .hidden { display: none !important; }
+    </style>
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <canvas id="renderCanvas"></canvas>
@@ -125,14 +130,79 @@
           <div>Meshes: <strong id="meshVal">--</strong></div>
         </div>
         <div class="focus-buttons">
-          <button data-focus="terrain" class="sro-btn active">Jangan Map</button>
-          <button data-focus="warrior" class="sro-btn">Warrior</button>
+          <button data-focus="terrain" class="sro-btn">Overview</button>
+          <button data-focus="warrior" class="sro-btn active">Warrior</button>
           <button data-focus="stoneghost" class="sro-btn">Stone Ghost</button>
         </div>
         <div class="hud-extra-actions">
           <button id="hudMuteBtn" type="button" class="sro-btn">🔊 Music</button>
           <button id="logoutBtn" type="button" class="sro-btn">Login Screen</button>
         </div>
+      </div>
+
+      <!-- Mini-map (Toggle: M) -->
+      <div id="minimapPanel" class="sro-panel hud-minimap">
+        <div class="minimap-head">
+          <span>JANGAN · (168, 97)</span>
+          <button id="minimapCloseBtn" type="button" class="win-close">×</button>
+        </div>
+        <canvas id="minimapCanvas" width="168" height="126"></canvas>
+        <div id="minimapCoords" class="minimap-coords">X: 960 · Z: 960</div>
+      </div>
+
+      <!-- Toggleable Classic Silkroad Windows -->
+      <div id="charWindow" class="sro-panel sro-window hidden">
+        <div class="win-header"><span>Character (C)</span><button type="button" class="win-close" data-close-win="charWindow">×</button></div>
+        <div class="stat-grid">
+          <div class="stat-item"><span>Level</span><strong>80</strong></div>
+          <div class="stat-item"><span>Mastery</span><strong>Heuksal / Cold</strong></div>
+          <div class="stat-item"><span>STR</span><strong>248</strong></div>
+          <div class="stat-item"><span>INT</span><strong>112</strong></div>
+          <div class="stat-item"><span>Phy Atk</span><strong>1,420 ~ 1,780</strong></div>
+          <div class="stat-item"><span>Mag Atk</span><strong>980 ~ 1,240</strong></div>
+          <div class="stat-item"><span>Phy Def</span><strong>760</strong></div>
+          <div class="stat-item"><span>Move Spd</span><strong>75</strong></div>
+        </div>
+      </div>
+
+      <div id="invWindow" class="sro-panel sro-window hidden">
+        <div class="win-header"><span>Inventory (I)</span><button type="button" class="win-close" data-close-win="invWindow">×</button></div>
+        <div class="inv-grid" id="invGrid">
+          <div class="inv-cell filled" title="Degree 8 Chinese Spear (Equipped)">Spear<span class="qty">Eq</span></div>
+          <div class="inv-cell filled" id="hpPotionCell" title="HP Recovery Grain (Large) — Click to Use">+HP<span class="qty" id="hpPotionQty">12</span></div>
+          <div class="inv-cell filled" title="MP Recovery Grain (Large)">+MP<span class="qty">18</span></div>
+          <div class="inv-cell filled" title="Return Scroll: Jangan">Scroll<span class="qty">5</span></div>
+          <div class="inv-cell"></div><div class="inv-cell"></div>
+          <div class="inv-cell"></div><div class="inv-cell"></div><div class="inv-cell"></div><div class="inv-cell"></div><div class="inv-cell"></div><div class="inv-cell"></div>
+          <div class="inv-cell"></div><div class="inv-cell"></div><div class="inv-cell"></div><div class="inv-cell"></div><div class="inv-cell"></div><div class="inv-cell"></div>
+        </div>
+        <div class="inv-gold">Gold: 1,284,500</div>
+      </div>
+
+      <div id="skillWindow" class="sro-panel sro-window hidden">
+        <div class="win-header"><span>Skills (K)</span><button type="button" class="win-close" data-close-win="skillWindow">×</button></div>
+        <div class="skill-list">
+          <div class="skill-entry"><img src="/assets/ui/skill_1.png" alt="Ghost Spear" /><div class="skill-entry-meta"><strong>Ghost Spear · Petal</strong><span>Heuksal · Active Attack (Key 1 / Space)</span></div></div>
+          <div class="skill-entry"><img src="/assets/ui/skill_4.png" alt="Soul Departs" /><div class="skill-entry-meta"><strong>Soul Departs Spear</strong><span>Heuksal · Heavy Thrust (Key 4)</span></div></div>
+          <div class="skill-entry"><img src="/assets/ui/skill_7.png" alt="Frost Guard" /><div class="skill-entry-meta"><strong>Cold Force · Frost Nova</strong><span>Cold · Imbue Presentation (Key 7)</span></div></div>
+        </div>
+      </div>
+
+      <div id="questWindow" class="sro-panel sro-window hidden">
+        <div class="win-header"><span>Quests (Q)</span><button type="button" class="win-close" data-close-win="questWindow">×</button></div>
+        <div class="quest-list">
+          <div class="quest-entry"><div><strong>Jangan Gate Patrol</strong><span>Explore Jangan Central Plaza &amp; Dragon Fountain</span></div></div>
+          <div class="quest-entry"><div><strong>Stone Ghost Suppression</strong><span>Defeat Stone Ghost near South Gate (Local Test)</span></div></div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right: Menu Shortcuts -->
+      <div class="sro-panel hud-menu-bar">
+        <button type="button" class="sro-btn hud-menu-btn" data-win="charWindow" data-key="c">Char (C)</button>
+        <button type="button" class="sro-btn hud-menu-btn" data-win="invWindow" data-key="i">Inv (I)</button>
+        <button type="button" class="sro-btn hud-menu-btn" data-win="skillWindow" data-key="k">Skill (K)</button>
+        <button type="button" class="sro-btn hud-menu-btn" data-win="questWindow" data-key="q">Quest (Q)</button>
+        <button type="button" class="sro-btn hud-menu-btn active" id="minimapToggleBtn">Map (M)</button>
       </div>
 
       <!-- Bottom: Classic Skill Bar with Real Media.pk2 Spear/Cold/Fire Icons -->

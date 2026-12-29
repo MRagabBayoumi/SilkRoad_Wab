@@ -4,8 +4,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PUBLIC_DIR = path.join(__dirname, "public");
-const PORT = Number(process.env.PORT || 5173);
+const DIST_DIR = path.join(__dirname, "dist");
+const PORT = Number(process.env.PORT || 4173);
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -20,9 +20,9 @@ const MIME = {
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || "/").split("?")[0];
   const rel = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
-  const filePath = path.normalize(path.join(PUBLIC_DIR, rel));
+  const filePath = path.normalize(path.join(DIST_DIR, rel));
 
-  if (!filePath.startsWith(PUBLIC_DIR)) {
+  if (!filePath.startsWith(DIST_DIR)) {
     res.writeHead(403);
     res.end("Forbidden");
     return;
