@@ -1,0 +1,75 @@
+{
+  "phase": "Phase 1: Asset Extraction",
+  "assets": [
+    {
+      "name": "chinaman_warrior",
+      "sourceBsr": "res/char/china/chinaman_warrior.bsr",
+      "outputGlb": "E:\\SilkroadServer\\SilkroadServer\\web\\asset-pipeline\\output\\chinaman_warrior.glb",
+      "glbSizeBytes": 206936,
+      "meshCount": 9,
+      "textureCount": 2,
+      "vertices": 1004,
+      "triangles": 1338,
+      "extractedFiles": [
+        "res/char/china/chinaman_warrior.bsr",
+        "prim/mtrl/char/china/man/chinaman_warrior.bmt",
+        "prim/mtrl/char/china/man/chinaman_warrior_body.ddj",
+        "prim/mtrl/char/china/man/chinaman_warrior_hair.ddj",
+        "prim/mesh/char/china/man/man_arm_lower.bms",
+        "prim/mesh/char/china/man/man_arm_upper.bms",
+        "prim/mesh/char/china/man/man_calf.bms",
+        "prim/mesh/char/china/man/man_pelvis.bms",
+        "prim/mesh/char/china/man/man_thigh.bms",
+        "prim/mesh/char/china/man/man_torso_lower.bms",
+        "prim/mesh/char/china/man/man_torso_upper.bms",
+        "prim/mesh/char/china/man/chinaman_warrior_face.bms",
+        "prim/mesh/char/china/man/chinaman_warrior_hair.bms"
+      ]
+    },
+    {
+      "name": "stoneghost",
+      "sourceBsr": "res/mob/china/stoneghost.bsr",
+      "outputGlb": "E:\\SilkroadServer\\SilkroadServer\\web\\asset-pipeline\\output\\stoneghost.glb",
+      "glbSizeBytes": 254688,
+      "meshCount": 2,
+      "textureCount": 1,
+      "vertices": 663,
+      "triangles": 923,
+      "extractedFiles": [
+        "res/mob/china/stoneghost.bsr",
+        "prim/mtrl/mob/china/stoneghost.bmt",
+        "prim/mtrl/mob/china/stoneghost.ddj",
+        "prim/mtrl/mob/china/stoneghost_clon.bmt",
+        "prim/mtrl/mob/china/stoneghost_clon.ddj",
+        "prim/mtrl/mob/china/stoneghost_champ.bmt",
+        "prim/mtrl/mob/china/stoneghost_champ.ddj",
+        "prim/mesh/mob/china/stoneghost_part1.bms",
+        "prim/mesh/mob/china/stoneghost_part2.bms"
+      ]
+    },
+    {
+      "name": "jangan_terrain",
+      "regions": [
+        "167,97",
+        "168,97",
+        "169,97",
+        "167,98",
+        "168,98",
+        "169,98"
+      ],
+      "outputGlb": "E:\\SilkroadServer\\SilkroadServer\\web\\asset-pipeline\\output\\jangan_terrain.glb",
+      "glbSizeBytes": 2475132,
+      "meshCount": 6,
+      "vertices": 56454,
+      "triangles": 110592,
+      "extractedFiles": [
+        "97/167.m",
+        "97/168.m",
+        "97/169.m",
+        "98/167.m",
+        "98/168.m",
+        "98/169.m"
+      ]
+    }
+  ]
+}
