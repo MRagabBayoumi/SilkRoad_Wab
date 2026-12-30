@@ -164,39 +164,159 @@ export function modPow(base, exp, mod) {
   return result;
 }
 
+export function generateValue(val) {
+  let v = val >>> 0;
+  for (let i = 0; i < 32; ++i) {
+    const bit = (((((((((((v >>> 2) ^ v) >>> 2) ^ v) >>> 1) ^ v) >>> 1) ^ v) >>> 1) ^ v) & 1);
+    v = (bit | ((((v & 1) << 31) | (v >>> 1)) & 0xfffffffe)) >>> 0;
+  }
+  return v >>> 0;
+}
+
+export function keyTransformValue(buf8, key, keyByte) {
+  const s = Buffer.from(buf8);
+  const k0 = key & 0xff;
+  const k1 = (key >>> 8) & 0xff;
+  const k2 = (key >>> 16) & 0xff;
+  const k3 = (key >>> 24) & 0xff;
+  const kb = keyByte & 0xff;
+  s[0] = s[0] ^ ((s[0] + k0 + kb) & 0xff);
+  s[1] = s[1] ^ ((s[1] + k1 + kb) & 0xff);
+  s[2] = s[2] ^ ((s[2] + k2 + kb) & 0xff);
+  s[3] = s[3] ^ ((s[3] + k3 + kb) & 0xff);
+  s[4] = s[4] ^ ((s[4] + k0 + kb) & 0xff);
+  s[5] = s[5] ^ ((s[5] + k1 + kb) & 0xff);
+  s[6] = s[6] ^ ((s[6] + k2 + kb) & 0xff);
+  s[7] = s[7] ^ ((s[7] + k3 + kb) & 0xff);
+  return s;
+}
+
+const BASE_SECURITY_TABLE_HEX =
+  "b1d68b96963007772c610eeeba51099919c46d078ff46a7035a563e9a395649e3288db0ea4b8dc791ee9d5e088d9d2972b4cb609bd7cb17e072db8e7911dbf906410b71df220b06a4871b1f3de41be8c7dd4da1aebe4dd6d51b5d4f4c785d38356986c13c0a86b647af962fdecc9658a4f5c0114d96c0663633d0ffaf50d088dc8206e3b5e10694ce44160d5727167a2d1e4033c47d4044bfd850dd26bb50aa5faa8b5356c98b242d6c9bbdb40f9bcace36cd832755cdf45cf0dd6dc593dd1abac30d9263a00de518051d7c81661d0bfb5f4b42123c4b3569995bacf0fa5b7b89eb802280888055fb2d9ecc624e90bb1877c6f2f114c6858ab1d61c13d2d66b69041dc760671db01bc20d2982a10d5ef8985b1711fb5b606a5e4bf9f33d4b8e8a2c9077834f9a00f8ea8099618980ee1bb0d6a7f2d3d6d08976c6491015c63e6f4516b6b62616c1cd83065854e0062f2ed95066c7ba5011bc1f4088257c40ff5c6d9b06350e9b712eab8be8b7c88b9fcdf1ddd62492dda15f37cd38c654cd4fb5861b24dce51b53a7400bca3e230bbd441a5df4ad795d83d6dc4d1a4fbf4d6d36ae96943fcd96e34468867add0b860da732d0444e51d03335f4c0aaac97c0ddd3c710550aa41022710100bbe86200cc925b56857b3856f2009d466b99fe461ce0ef9de5e08c9d9292298d0b0b4a857c7173db359810db43e3b5cbdb7ad6cbac02083b8edb6b3bf9a0ce2b6039ad2b1743947d5eaaf77d29d1526db048316dc73120b63e3843b64943e6a6d0da85a6a7a0bcf0ee49dff099327ae000ab19e077d44930ff0d2a2088768f2011efec206695d5762f7cb67658071366c19e7066b6e761bd4fee02bd3895a7ada10cc4add676fdfb9f9f9efbe8e43beb717d58eb060e8a3d6d67e93d1a1c4c2d83852f2df4ff167bbd16757bca6dd06b53f4b36b248da2b0dd84c1b0aaff64a0336607a0441c3ef60df55df67a8ef8e6e31790e69468cb351cb1a8363bca0d26f2536e2685295770ccc03470bbbb91402222f260555be3bb6c5280bbdb2925ab42b046ab35ca7ffd7c231cfd0b58b9ed92c1daede5bb072649b26f2e3ec9ca36a750a936d02a906099c3f360eeb85680772130700058248bf95147ab8e2ae2bb17b381bb60c9b8ed2920dbed5e5b7efdc7c21dfdb0b94d2d38642e2d4f1f8b3dd686e83da1fcd16be815b26b9f6e177b06f7747b718e05a0888706a0ff1ca3b06665c0b0111ff9e658f69ae62f8d3ff6b6145cf6c1678e20aa0eed20dd75483044ec2b30339612667a7f71660d04d476949db776e3e4a6ad1aedc5ad6d9660bdf40f03bd83753aebca9c59ebbde7fcfb247e9ffb5301cf9bdbd8acdbaca309eb353a6a3bc24053bd0baa306d7cde957de54bf67d9232e7266b3b84a61c4021b385d942b6f2b37becbb4a18eccc31bdf0d5a8ded022d";
+
+let cachedSecTable = null;
+export function getSecurityTable() {
+  if (cachedSecTable) return cachedSecTable;
+  const baseBuf = Buffer.from(BASE_SECURITY_TABLE_HEX, "hex");
+  const table = new Uint32Array(0x10000);
+  let idx = 0;
+  for (let edi = 0; edi < 1024; edi += 4) {
+    const edx = baseBuf.readUInt32LE(edi);
+    for (let ecx = 0; ecx < 256; ecx++) {
+      let eax = (ecx >>> 1) >>> 0;
+      if ((ecx & 1) !== 0) eax = (eax ^ edx) >>> 0;
+      for (let bit = 0; bit < 7; bit++) {
+        if ((eax & 1) !== 0) {
+          eax = ((eax >>> 1) ^ edx) >>> 0;
+        } else {
+          eax = (eax >>> 1) >>> 0;
+        }
+      }
+      table[idx++] = eax >>> 0;
+    }
+  }
+  cachedSecTable = table;
+  return table;
+}
+
 export class SroSecuritySession {
   constructor() {
     this.established = false;
+    this.securityBytes = false;
     this.blowfish = null;
     this.flags = 0;
-    this.clientPrivate = BigInt("0x" + crypto.randomBytes(4).toString("hex"));
+    this.clientPrivate = BigInt("0x" + crypto.randomBytes(4).toString("hex")) & 0x7fffffffn;
     this.countSeed = 0;
     this.crcSeed = 0;
+    this.countByte1 = 0;
+    this.countByte2 = 0;
+    this.countByte3 = 0;
+    this.secTable = getSecurityTable();
+    this.handshakeBfKey = null;
+    this.sharedKey = 0;
+  }
+
+  _setupCountByte(seed) {
+    let s = seed >>> 0;
+    if (s === 0) s = 0x9abfb3b6;
+    const mut1 = generateValue(s);
+    const mut2 = generateValue(mut1);
+    const mut3 = generateValue(mut2);
+    const mut4 = generateValue(mut3);
+    let b1 = ((mut4 & 0xff) ^ (mut3 & 0xff)) & 0xff;
+    let b2 = ((mut1 & 0xff) ^ (mut2 & 0xff)) & 0xff;
+    if (b1 === 0) b1 = 1;
+    if (b2 === 0) b2 = 1;
+    this.countByte1 = (b1 ^ b2) & 0xff;
+    this.countByte2 = b2;
+    this.countByte3 = b1;
+  }
+
+  generateCountByte() {
+    if (!this.securityBytes) return 0;
+    let b = (this.countByte3 * (~this.countByte1 + this.countByte2)) & 0xff;
+    b = (b ^ (b >>> 4)) & 0xff;
+    this.countByte1 = b;
+    return b;
+  }
+
+  generateCheckByte(buf) {
+    let checksum = 0xffffffff;
+    const moddedSeed = (this.crcSeed << 8) & 0xffff;
+    for (let i = 0; i < buf.length; i++) {
+      const tIdx = (moddedSeed + ((buf[i] ^ checksum) & 0xff)) & 0xffff;
+      checksum = ((checksum >>> 8) ^ this.secTable[tIdx]) >>> 0;
+    }
+    return (
+      (((checksum >>> 24) & 0xff) +
+        ((checksum >>> 8) & 0xff) +
+        ((checksum >>> 16) & 0xff) +
+        (checksum & 0xff)) &
+      0xff
+    );
   }
 
   handleHandshake(payload) {
     if (payload.length < 1) return null;
     this.flags = payload[0];
-    // Stage 1: server sends Blowfish seed + DH params (g, p, A)
+    // Stage 1: server sends Blowfish seed + count/crc seeds + DH params (g, p, A)
     if ((this.flags & 0x04) && payload.length >= 37) {
+      // 1..8: m_initial_blowfish_key, 9..16: countSeed+crcSeed, 17..24: m_handshake_blowfish_key, 25..36: g, p, A
       const bfKey = payload.subarray(1, 9);
       this.countSeed = payload.readUInt32LE(9);
       this.crcSeed = payload.readUInt32LE(13);
-      const g = payload.readUInt32LE(17);
-      const p = payload.readUInt32LE(21);
-      const A = payload.readUInt32LE(25);
-      const B = Number(modPow(g, this.clientPrivate, p));
-      const shared = Number(modPow(A, this.clientPrivate, p));
+      this.handshakeBfKey = Buffer.from(payload.subarray(17, 25));
+      this._setupCountByte(this.countSeed);
+      this.securityBytes = (this.flags & 0x02) !== 0;
 
-      const sessionKey = Buffer.from(bfKey);
-      sessionKey.writeUInt32LE(shared >>> 0, 0);
-      this.blowfish = new SroBlowfish(sessionKey);
+      const g = payload.readUInt32LE(25);
+      const p = payload.readUInt32LE(29);
+      const A = payload.readUInt32LE(33);
+      const B = Number(modPow(g, this.clientPrivate, p)) >>> 0;
+      const shared = Number(modPow(A, this.clientPrivate, p)) >>> 0;
+      this.sharedKey = shared;
+
+      // Stage 1 temporary Blowfish key = MAKELONGLONG(A, B) transformed by (shared, shared & 0x03)
+      const tempKeyBuf = Buffer.alloc(8);
+      tempKeyBuf.writeUInt32LE(A, 0);
+      tempKeyBuf.writeUInt32LE(B, 4);
+      const tempBf = new SroBlowfish(keyTransformValue(tempKeyBuf, shared, shared & 0x03));
+
+      const rawChallenge = Buffer.alloc(8);
+      rawChallenge.writeUInt32LE(B, 0);
+      rawChallenge.writeUInt32LE(A, 4);
+      const encChallenge = tempBf.encrypt(keyTransformValue(rawChallenge, shared, B & 0x07));
+
+      // Final session Blowfish key for Stage 2 = handshakeBfKey transformed by (shared, 0x03)
+      this.blowfish = new SroBlowfish(keyTransformValue(this.handshakeBfKey, shared, 0x03));
 
       const resp = Buffer.alloc(12);
-      resp.writeUInt32LE(B >>> 0, 0);
-      resp.writeUInt32LE(shared >>> 0, 4);
-      resp.writeUInt32LE(0, 8);
+      resp.writeUInt32LE(B, 0);
+      encChallenge.copy(resp, 4, 0, 8);
       return { stage: "dh_response", payload: resp };
+    }
+    if ((this.flags & 0x08) && this.handshakeBfKey) {
+      this.blowfish = new SroBlowfish(keyTransformValue(this.handshakeBfKey, this.sharedKey, 0x03));
     }
     this.established = true;
     return { stage: "established", payload: Buffer.alloc(0) };

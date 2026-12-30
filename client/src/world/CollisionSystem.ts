@@ -11,6 +11,7 @@ export interface BoxCollider {
   maxZ: number;
   minY: number;
   maxY: number;
+  regionKey?: string;
 }
 
 /**
@@ -20,6 +21,7 @@ export interface BoxCollider {
 export class CollisionSystem {
   private data: CollisionData | null = null;
   private boxes: BoxCollider[] = [];
+  private loadedUrls = new Set<string>();
 
   public async load(url = "/assets/jangan_collision.json"): Promise<void> {
     try {
@@ -38,8 +40,52 @@ export class CollisionSystem {
     }
   }
 
+  public async loadRegionCollisions(urls: string[]): Promise<number> {
+    if (!this.data) {
+      this.data = {
+        bounds: { minX: -1920, maxX: 5760, minZ: -1920, maxZ: 5760 },
+        circles: [{ name: "jangan_dragon_statue", x: 1008.3, z: 842.0, r: 86.0 }],
+        edges: [],
+      };
+    }
+    let added = 0;
+    await Promise.all(
+      urls.map(async (url) => {
+        if (this.loadedUrls.has(url)) return;
+        this.loadedUrls.add(url);
+        try {
+          const res = await fetch(url);
+          if (!res.ok) return;
+          const col = (await res.json()) as { edges?: Array<[number, number, number, number]> };
+          if (col.edges && this.data) {
+            const isOnSeam = (v: number) => {
+              const m = ((v % 1920) + 1920) % 1920;
+              return m < 1.0 || m > 1919.0;
+            };
+            const interiorEdges = col.edges.filter(
+              ([x1, z1, x2, z2]) => !(isOnSeam(x1) && isOnSeam(x2)) && !(isOnSeam(z1) && isOnSeam(z2))
+            );
+            this.data.edges.push(...interiorEdges);
+            added += interiorEdges.length;
+          }
+        } catch (ex) {
+          console.warn(`Could not load region collision ${url}:`, ex);
+        }
+      })
+    );
+    return added;
+  }
+
+  public getEdgeCount(): number {
+    return this.data?.edges.length ?? 0;
+  }
+
   public addBox(box: BoxCollider): void {
     this.boxes.push(box);
+  }
+
+  public removeRegion(regionKey: string): void {
+    this.boxes = this.boxes.filter((b) => b.regionKey !== regionKey);
   }
 
   public getBoxCount(): number {

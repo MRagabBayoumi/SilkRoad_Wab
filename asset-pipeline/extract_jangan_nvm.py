@@ -34,10 +34,10 @@ def parse_nvm_edges(data: bytes, rx: int, rz: int) -> Tuple[List[List[float]], i
     entry_count = struct.unpack_from("<H", data, off)[0]
     off += 2
     for _ in range(entry_count):
-        # 30B entry + uint16 extra_count + extra_count * 4B
+        # 30B entry + uint16 extra_count + extra_count * 6B (3x uint16 mount/link info)
         off += 30
         extra_cnt = struct.unpack_from("<H", data, off)[0]
-        off += 2 + extra_cnt * 4
+        off += 2 + extra_cnt * 6
 
     cell_count, cell_extra_count = struct.unpack_from("<II", data, off)
     off += 8

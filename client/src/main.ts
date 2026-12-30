@@ -18,6 +18,10 @@ import { AnimationController } from "./animation/AnimationController";
 import { AudioManager } from "./audio/AudioManager";
 import { CameraController } from "./camera/CameraController";
 import { CombatSystem, type CombatTarget } from "./combat/CombatSystem";
+import { EntityAssetLoader } from "./entities/EntityAssetLoader";
+import { MonsterController } from "./entities/MonsterController";
+import { NPCController } from "./entities/NPCController";
+import { SpawnDataLoader } from "./entities/SpawnDataLoader";
 import { attachWeaponToBone, CHINESE_SPEAR_ATTACHMENT } from "./equipment/WeaponAttachment";
 import { GatewayClient } from "./network/GatewayClient";
 import { CharacterController } from "./player/CharacterController";
@@ -101,6 +105,11 @@ async function main() {
     await runPhase1GTestScene(canvas, engine);
     return;
   }
+  if (testParam === "phase1i") {
+    const { runPhase1ITestScene } = await import("./world/phase1iTestScene");
+    await runPhase1ITestScene(canvas, engine);
+    return;
+  }
 
   const scene = new Scene(engine);
   scene.skipPointerMovePicking = true;
@@ -129,22 +138,85 @@ async function main() {
   let warriorRootRef: AbstractMesh | null = null;
   let onLoginEnterWorld: (() => void) | null = null;
 
+  const charSelectScreen = document.getElementById("charSelectScreen");
+  const charListContainer = document.getElementById("charListContainer");
+  const charSelectStatus = document.getElementById("charSelectStatus");
+  const enterWorldBtn = document.getElementById("enterWorldBtn") as HTMLButtonElement | null;
+  const charSelectBackBtn = document.getElementById("charSelectBackBtn") as HTMLButtonElement | null;
+  let selectedCharName = "";
+
+  const enterGameWorld = (charName: string, level: number) => {
+    const nameEl = document.querySelector(".char-name");
+    if (nameEl) nameEl.innerHTML = `${charName} <span class="lv">Lv. ${level}</span>`;
+    isLoggedIn = true;
+    loginScreen.classList.add("hidden");
+    charSelectScreen?.classList.add("hidden");
+    hud.classList.remove("hidden");
+    audio.unlockAndPlayBgm();
+    onLoginEnterWorld?.();
+  };
+
   const gwClient = new GatewayClient("ws://127.0.0.1:8090/ws", {
     onWelcome: (_gwMode, gatewayOnline) => {
       const srvEl = document.getElementById("selectedServer");
       if (srvEl) srvEl.textContent = gatewayOnline ? "Nile SRO · LIVE vSRO" : "Nile SRO · Local Sim";
     },
-    onLoginOk: (_gwMode, charName) => {
-      const nameEl = document.querySelector(".char-name");
-      if (nameEl) nameEl.innerHTML = `${charName} <span class="lv">Lv. 80</span>`;
-      isLoggedIn = true;
+    onGatewayHandoff: (agentHost, agentPort) => {
+      loginStatusText.textContent = `Connecting to AgentServer (${agentHost}:${agentPort})...`;
+    },
+    onCharList: (characters) => {
       loginScreen.classList.add("hidden");
-      hud.classList.remove("hidden");
-      audio.unlockAndPlayBgm();
-      onLoginEnterWorld?.();
+      charSelectScreen?.classList.remove("hidden");
+      selectedCharName = characters[0]?.name || "";
+      if (enterWorldBtn) enterWorldBtn.disabled = characters.length === 0;
+      if (charSelectStatus) {
+        charSelectStatus.textContent =
+          characters.length > 0
+            ? `Loaded ${characters.length} character(s) from AgentServer (0xB007).`
+            : "No characters found on this account (0xB007).";
+      }
+      if (charListContainer) {
+        charListContainer.innerHTML = "";
+        characters.forEach((ch, idx) => {
+          const card = document.createElement("div");
+          card.className = `char-card${idx === 0 ? " selected" : ""}`;
+          card.innerHTML = `<span class="char-card-name">${ch.name}</span><span class="char-card-meta">Lv. ${ch.level} · HP ${ch.hp} / MP ${ch.mp}</span>`;
+          card.addEventListener("click", () => {
+            selectedCharName = ch.name;
+            charListContainer.querySelectorAll(".char-card").forEach((el) => el.classList.remove("selected"));
+            card.classList.add("selected");
+            if (enterWorldBtn) enterWorldBtn.disabled = false;
+          });
+          charListContainer.appendChild(card);
+        });
+      }
+    },
+    onWorldEnter: (ch) => {
+      enterGameWorld(ch.name, ch.level);
+    },
+    onLoginOk: (_gwMode, charName) => {
+      enterGameWorld(charName, 80);
+    },
+    onLoginError: (msg) => {
+      loginStatusText.textContent = msg;
+    },
+    onAgentError: (msg) => {
+      loginStatusText.textContent = msg;
+      if (charSelectStatus) charSelectStatus.textContent = msg;
     },
   });
   gwClient.connect();
+
+  enterWorldBtn?.addEventListener("click", () => {
+    if (!selectedCharName) return;
+    if (charSelectStatus) charSelectStatus.textContent = `Requesting world entry for ${selectedCharName} (0x7001)...`;
+    gwClient.selectCharacter(selectedCharName);
+  });
+
+  charSelectBackBtn?.addEventListener("click", () => {
+    charSelectScreen?.classList.add("hidden");
+    loginScreen.classList.remove("hidden");
+  });
 
   connectBtn.addEventListener("click", () => {
     const idInput = document.getElementById("loginId") as HTMLInputElement | null;
@@ -166,11 +238,11 @@ async function main() {
     cameraCtrl.focusPoint(anchors.terrain.target, 490, -Math.PI / 3.85, Math.PI / 2.75);
   });
 
+  const isPhase1JTest = testParam === "phase1j" || testParam === "phase1k";
+
   try {
     const collisionSystem = new CollisionSystem();
-    await collisionSystem.load("/assets/jangan_collision.json");
-
-    await worldLoader.loadWorld(scene, {
+    await worldLoader.initStreamingWorld(scene, "/assets/regions/regions_manifest.json", 960, 960, {
       pickableObjects: false,
       collisionSystem,
       onProgress: (pct, text) => setProgress(pct, text),
@@ -263,10 +335,61 @@ async function main() {
     ui.updatePlayerStats(combat.playerHp, combat.playerMaxHp, combat.playerMp, combat.playerMaxMp, combat.playerXp);
     document.getElementById("targetCloseBtn")?.addEventListener("click", () => combat.setTargetSelected(false));
 
+    // Phase 1J: Integrate original Phase 1G entities (Warehouse NPC + Mangyang + BigEyeGhost + Gyo)
+    const spawnLoader = new SpawnDataLoader();
+    const entityLoader = new EntityAssetLoader();
+    const npcs: NPCController[] = [];
+    const monsters: MonsterController[] = [];
+    const loadedEntityKeys = new Set<string>(["mob_ch_stoneghost"]);
+
+    try {
+      const sampleSpawns = await spawnLoader.load("/assets/jangan_sample_spawns.json");
+      for (const rec of sampleSpawns.entities) {
+        if (loadedEntityKeys.has(rec.key)) continue;
+        loadedEntityKeys.add(rec.key);
+        const asset = await entityLoader.loadEntity(scene, rec.glbUrl, shadowGen);
+        if (rec.kind === "NPC") {
+          npcs.push(new NPCController(rec, asset, sampleGroundY));
+        } else {
+          const mob = new MonsterController(rec, asset, collisionSystem, sampleGroundY);
+          monsters.push(mob);
+          for (const m of asset.meshes) {
+            if (m.getTotalVertices() > 0) m.isPickable = true;
+          }
+          combat.addTarget({
+            name: rec.displayName,
+            level: rec.level,
+            root: mob.root,
+            anim: mob.anim,
+            meshes: mob.meshes,
+            hp: mob.maxHp,
+            maxHp: mob.maxHp,
+            alive: true,
+          });
+        }
+      }
+    } catch (ex) {
+      console.warn("Could not load sample spawn entities:", ex);
+    }
+
     onLoginEnterWorld = () => {
       cameraCtrl.setGameplayZoomLimits(true);
       cameraCtrl.snapBehindCharacter(warriorRoot.position, warriorRoot.rotation.y, 62);
     };
+
+    let p1jPanel: HTMLDivElement | null = null;
+    if (isPhase1JTest) {
+      isLoggedIn = true;
+      loginScreen.classList.add("hidden");
+      hud.classList.remove("hidden");
+      onLoginEnterWorld();
+
+      p1jPanel = document.createElement("div");
+      p1jPanel.id = "phase1jPanel";
+      p1jPanel.style.cssText =
+        "position:fixed;bottom:14px;left:14px;z-index:9999;background:rgba(16,14,11,0.9);border:1px solid #c9a252;padding:8px 12px;border-radius:6px;color:#f3e2bc;font-family:Segoe UI,sans-serif;font-size:11px;line-height:1.5;";
+      document.body.appendChild(p1jPanel);
+    }
 
     // Click-to-move visual marker
     const clickRing = MeshBuilder.CreateTorus("clickMoveRing", { diameter: 14, thickness: 0.7, tessellation: 24 }, scene);
@@ -320,8 +443,8 @@ async function main() {
         const dy = Math.abs(pi.event.clientY - (s._downY ?? pi.event.clientY));
         if (dx < 5 && dy < 5) {
           const mobPick = scene.pick(scene.pointerX, scene.pointerY, (m) => combat.isTargetMesh(m));
-          if (mobPick && mobPick.hit && ghostTarget.alive) {
-            combat.setTargetSelected(true);
+          if (mobPick && mobPick.hit && mobPick.pickedMesh) {
+            combat.selectTargetByMesh(mobPick.pickedMesh);
             return;
           }
           const pick = scene.pick(
@@ -345,9 +468,17 @@ async function main() {
       const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
       const moved = playerCtrl.update(dt, camera, scene, isLoggedIn);
       if (moved) {
-        worldLoader.updateStreaming(warriorRoot.position.x, warriorRoot.position.z);
+        void worldLoader.syncStreaming(scene, warriorRoot.position.x, warriorRoot.position.z, {
+          pickableObjects: false,
+          collisionSystem,
+        });
         gwClient.sendMoveSync(warriorRoot.position.x, warriorRoot.position.y, warriorRoot.position.z);
         cameraCtrl.setFollowEnabled(true);
+      }
+      if (isLoggedIn) {
+        for (const mob of monsters) {
+          mob.update(dt, warriorRoot.position);
+        }
       }
       if (!playerCtrl.getMoveTarget() && clickRing.isVisible) {
         clickRing.isVisible = false;
@@ -361,13 +492,24 @@ async function main() {
       const nowMs = performance.now();
       if (isLoggedIn && nowMs - lastMinimapMs >= 100) {
         lastMinimapMs = nowMs;
+        const reg = worldLoader.getRegionAt(warriorRoot.position.x, warriorRoot.position.z);
         ui.updateMinimap(
           warriorRoot.position.x,
           warriorRoot.position.z,
           warriorRoot.rotation.y,
           ghostRoot.position.x,
-          ghostRoot.position.z
+          ghostRoot.position.z,
+          reg
         );
+        if (p1jPanel) {
+          const memMb = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory
+            ? `${((performance as unknown as { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize / 1048576).toFixed(1)} MB`
+            : "N/A";
+          p1jPanel.textContent =
+            `Phase 1K | Region: (${reg.rx},${reg.rz}) ID=${reg.wRegionID} | Loaded: ${worldLoader.getLoadedRegionCount()} [${worldLoader.getLoadedRegionKeys().join(",")}] | ` +
+            `Active Meshes: ${scene.getActiveMeshes().length} | DC: ${dcVal.textContent} | FPS: ${fpsVal.textContent} | ` +
+            `Entities: ${1 + npcs.length + monsters.length + 1} | AABBs: ${collisionSystem.getBoxCount()} | Heap: ${memMb}`;
+        }
       }
     });
 

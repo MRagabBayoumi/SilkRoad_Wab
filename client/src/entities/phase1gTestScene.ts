@@ -190,16 +190,16 @@ export async function runPhase1GTestScene(
   });
 
   document.getElementById("p1gGroupBtn")?.addEventListener("click", () => {
-    // Move Player and 3 Monsters together onto open Jangan Plaza street for group visual review
-    const baseZ = 790;
-    const py = Math.max(sampleGroundY(960, baseZ), -33.0);
-    warriorRoot.position.set(960, py, baseZ);
+    // Move Player and 3 Monsters together onto open Jangan Plaza street (away from Dragon Fountain)
+    const baseZ = 955;
+    const py = Math.max(sampleGroundY(925, baseZ), -33.0);
+    warriorRoot.position.set(925, py, baseZ);
     warriorRoot.rotation.y = 0;
 
     const offsets = [
-      { x: 942, z: baseZ + 22, yaw: Math.PI },
-      { x: 960, z: baseZ + 30, yaw: Math.PI },
-      { x: 978, z: baseZ + 22, yaw: Math.PI },
+      { x: 907, z: baseZ + 24, yaw: Math.PI },
+      { x: 925, z: baseZ + 32, yaw: Math.PI },
+      { x: 943, z: baseZ + 24, yaw: Math.PI },
     ];
     monsters.forEach((mob, i) => {
       const off = offsets[i % offsets.length];
@@ -210,7 +210,7 @@ export async function runPhase1GTestScene(
       mob.anim.setState("IDLE", 1.0, true);
     });
     cameraCtrl.setFollowEnabled(false);
-    cameraCtrl.focusPoint(new Vector3(960, py + 9, baseZ + 16), 58, -Math.PI / 2, Math.PI / 2.45);
+    cameraCtrl.focusPoint(new Vector3(925, py + 9, baseZ + 16), 58, -Math.PI / 2, Math.PI / 2.45);
     p1gInfo.textContent = "Group Preview: Chinaman Warrior + Mangyang + BigEyeGhost + Gyo in Jangan Plaza";
   });
 

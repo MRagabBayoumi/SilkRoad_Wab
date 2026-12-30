@@ -77,6 +77,22 @@
       </div>
     </div>
 
+    <!-- Authentic vSRO 1.188 AgentServer Character Selection Overlay -->
+    <div id="charSelectScreen" class="hidden">
+      <div class="sro-panel char-select-card">
+        <div class="login-header">
+          <div class="login-logo">CHARACTER SELECT</div>
+          <div class="login-sub">AGENTSERVER · vSRO 1.188 (0xB007)</div>
+        </div>
+        <div id="charListContainer" class="char-list"></div>
+        <div id="charSelectStatus" class="char-select-status">Select a character from AgentServer.</div>
+        <div class="login-actions">
+          <button id="enterWorldBtn" type="button" class="sro-btn primary" disabled>Start</button>
+          <button id="charSelectBackBtn" type="button" class="sro-btn">Back</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Classic Silkroad Bronze/Gold In-Game HUD Overlay -->
     <div id="hud" class="hidden">
       <!-- Top-Left: Character Status -->
@@ -143,7 +159,7 @@
       <!-- Mini-map (Toggle: M) -->
       <div id="minimapPanel" class="sro-panel hud-minimap">
         <div class="minimap-head">
-          <span>JANGAN · (168, 97)</span>
+          <span id="minimapRegionLabel">JANGAN · (168, 97)</span>
           <button id="minimapCloseBtn" type="button" class="win-close">×</button>
         </div>
         <canvas id="minimapCanvas" width="168" height="126"></canvas>

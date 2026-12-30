@@ -10,16 +10,20 @@ export class GameUI {
   private readonly xpFill = document.querySelector<HTMLElement>(".bar-fill.xp")!;
   private readonly barVals = document.querySelectorAll<HTMLElement>(".bar-val");
   private readonly targetFrame = document.getElementById("targetFrame")!;
+  private readonly targetName = document.getElementById("targetName");
+  private readonly targetLv = document.getElementById("targetLv");
   private readonly targetHpFill = document.getElementById("targetHpFill")!;
   private readonly targetHpText = document.getElementById("targetHpText")!;
 
   private readonly minimapPanel = document.getElementById("minimapPanel")!;
+  private readonly minimapRegionLabel = document.getElementById("minimapRegionLabel");
   private readonly minimapToggleBtn = document.getElementById("minimapToggleBtn")!;
   private readonly minimapCanvas = document.getElementById("minimapCanvas") as HTMLCanvasElement;
   private readonly minimapCoords = document.getElementById("minimapCoords")!;
   private readonly minimapCtx = this.minimapCanvas.getContext("2d");
 
   private hpPotionCount = 12;
+  private lastRegionLabel = "";
 
   constructor(onUseHpPotion: () => boolean) {
     // Isolate pointer/wheel events on all .sro-panel elements from the Babylon canvas
@@ -122,11 +126,28 @@ export class GameUI {
       return;
     }
     this.targetFrame.classList.remove("hidden");
+    if (this.targetName) this.targetName.textContent = target.name;
+    if (this.targetLv) this.targetLv.textContent = `Lv. ${target.level}`;
     this.targetHpFill.style.width = `${(target.hp / target.maxHp) * 100}%`;
     this.targetHpText.textContent = `${target.hp.toLocaleString()} / ${target.maxHp.toLocaleString()}`;
   }
 
-  public updateMinimap(playerX: number, playerZ: number, playerYaw: number, ghostX: number, ghostZ: number): void {
+  public updateMinimap(
+    playerX: number,
+    playerZ: number,
+    playerYaw: number,
+    ghostX: number,
+    ghostZ: number,
+    region?: { rx: number; rz: number; areaName?: string }
+  ): void {
+    if (region && this.minimapRegionLabel) {
+      const title = region.areaName?.startsWith("Town_Jangan") ? "JANGAN" : (region.areaName?.replace(/_/g, " ") || "JANGAN");
+      const nextLabel = `${title} · (${region.rx}, ${region.rz})`;
+      if (nextLabel !== this.lastRegionLabel) {
+        this.lastRegionLabel = nextLabel;
+        this.minimapRegionLabel.textContent = nextLabel;
+      }
+    }
     this.minimapCoords.textContent = `X: ${Math.round(playerX)} · Z: ${Math.round(playerZ)}`;
     const ctx = this.minimapCtx;
     if (!ctx || this.minimapPanel.classList.contains("hidden")) return;

@@ -48,7 +48,8 @@ export class CombatSystem {
   private readonly player: CharacterController;
   private readonly playerAnim: AnimationController;
   private readonly audio: AudioManager;
-  private readonly target: CombatTarget;
+  private target: CombatTarget;
+  private readonly targets: CombatTarget[] = [];
   private readonly callbacks: CombatCallbacks;
 
   private readonly targetRing: Mesh;
@@ -81,6 +82,7 @@ export class CombatSystem {
     this.playerAnim = playerAnim;
     this.audio = audio;
     this.target = target;
+    this.targets.push(target);
     this.floatingLayer = floatingLayer;
     this.callbacks = callbacks;
 
@@ -118,8 +120,22 @@ export class CombatSystem {
     }, 1000);
   }
 
+  public addTarget(t: CombatTarget): void {
+    if (!this.targets.includes(t)) {
+      this.targets.push(t);
+    }
+  }
+
   public isTargetMesh(mesh: AbstractMesh): boolean {
-    return this.target.meshes.has(mesh);
+    return this.targets.some((t) => t.meshes.has(mesh));
+  }
+
+  public selectTargetByMesh(mesh: AbstractMesh): boolean {
+    const found = this.targets.find((t) => t.meshes.has(mesh));
+    if (!found || !found.alive) return false;
+    this.target = found;
+    this.setTargetSelected(true);
+    return true;
   }
 
   public setTargetSelected(selected: boolean): void {
